@@ -162,6 +162,7 @@ class RecaptchaV3Field extends HiddenField
         if(!$site_key) {
             $site_key = $this->config()->get('site_key');
         }
+
         return is_string($site_key) ? trim($site_key) : '';
     }
 

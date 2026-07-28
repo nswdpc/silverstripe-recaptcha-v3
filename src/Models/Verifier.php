@@ -34,6 +34,7 @@ class Verifier
         if(!$secret_key) {
             $secret_key = $this->config()->get('secret_key');
         }
+
         if (!$secret_key || !is_string($secret_key)) {
             return '';
         } else {
