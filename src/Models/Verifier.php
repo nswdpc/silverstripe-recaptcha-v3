@@ -5,7 +5,6 @@ namespace NSWDPC\SpamProtection;
 use SilverStripe\Control\Controller;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Injector\Injectable;
-use SilverStripe\Core\Injector\Injector;
 use GuzzleHttp\Client;
 
 /**
