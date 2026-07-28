@@ -5,6 +5,7 @@ namespace NSWDPC\SpamProtection\Tests;
 use NSWDPC\SpamProtection\RecaptchaV3SpamProtector;
 use NSWDPC\SpamProtection\RecaptchaV3Field;
 use NSWDPC\SpamProtection\Verifier;
+use SilverStripe\Core\Environment;
 use SilverStripe\Dev\SapphireTest;
 
 /**
@@ -121,5 +122,40 @@ class RecaptchaV3FieldTest extends SapphireTest
     {
         $field = RecaptchaV3Field::create('TestVerifier', 'Test verifier');
         $this->assertEquals(Verifier::class, $field->getVerifier()::class);
+    }
+
+    public function testRemoteAddr(): void
+    {
+        $request = \SilverStripe\Control\Controller::curr()->getRequest();
+        $request->setIp('127.0.0.127');
+
+        $testVerifier = TestVerifier::create();
+        $ip = $testVerifier->getTestRemoteAddr();
+        $this->assertEquals('127.0.0.127', $ip);
+    }
+
+
+    public function testGetSiteKey(): void
+    {
+        Environment::setEnv('NSWDPC_RECAPTCHA_SITE_KEY', 'test1');
+        $field = RecaptchaV3Field::create('TestField1', 'Test field');
+        $this->assertEquals('test1', $field->getSiteKey());
+
+        Environment::setEnv('NSWDPC_RECAPTCHA_SITE_KEY', '');
+        RecaptchaV3Field::config()->set('site_key', 'test2');
+        $this->assertEquals('test2', $field->getSiteKey());
+
+    }
+
+    public function testGetSecretKey(): void
+    {
+        Environment::setEnv('NSWDPC_RECAPTCHA_SECRET_KEY', 'test1');
+        $testVerifier = TestVerifier::create();
+        $this->assertEquals('test1', $testVerifier->getSecretKey());
+
+        Environment::setEnv('NSWDPC_RECAPTCHA_SECRET_KEY', '');
+        TestVerifier::config()->set('secret_key', 'test2');
+        $this->assertEquals('test2', $testVerifier->getSecretKey());
+
     }
 }

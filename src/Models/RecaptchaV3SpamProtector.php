@@ -10,7 +10,7 @@ use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\SpamProtection\SpamProtector;
-use SilverStripe\View\ArrayData;
+use SilverStripe\Model\ArrayData;
 use SilverStripe\View\Requirements;
 use SilverStripe\View\TemplateGlobalProvider;
 
@@ -60,7 +60,6 @@ class RecaptchaV3SpamProtector implements SpamProtector, TemplateGlobalProvider
 
     /**
      * Used as fallback value for default, it specified value is not valid
-     * @deprecated use
      * @var int
     */
     public const DEFAULT_THRESHOLD = 50;
@@ -263,7 +262,7 @@ class RecaptchaV3SpamProtector implements SpamProtector, TemplateGlobalProvider
     /**
      * Return the privacy information from a template
      */
-    public static function get_privacy_information()
+    public static function get_privacy_information(): \SilverStripe\ORM\FieldType\DBHTMLText|string
     {
         $displayOption = self::config()->get('badge_display');
         switch ($displayOption) {

@@ -2,6 +2,8 @@
 
 namespace NSWDPC\SpamProtection;
 
+use SilverStripe\Control\Controller;
+use SilverStripe\Core\Environment;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Injector\Injectable;
 use GuzzleHttp\Client;
@@ -24,6 +26,23 @@ class Verifier
     private static array $trusted_proxies = [];
 
     /**
+     * Retrieve key from configuration
+     */
+    public function getSecretKey(): string
+    {
+        $secret_key = Environment::getEnv('NSWDPC_RECAPTCHA_SECRET_KEY');
+        if (!$secret_key) {
+            $secret_key = $this->config()->get('secret_key');
+        }
+
+        if (!$secret_key || !is_string($secret_key)) {
+            return '';
+        } else {
+            return trim($secret_key);
+        }
+    }
+
+    /**
      * Check a token returned from a RecaptchaV3
      * Each token is valid for 2 minutes
      * @param string $action used to verify the action
@@ -31,8 +50,9 @@ class Verifier
      */
     public function check(string $token, ?float $score = null, string $action = ""): ?TokenResponse
     {
-        $secret_key = $this->config()->get('secret_key');
-        if (!$secret_key) {
+
+        $secret_key = $this->getSecretKey();
+        if ($secret_key === '') {
             throw new \Exception("Configuration failure");
         }
 
@@ -56,17 +76,15 @@ class Verifier
             [ 'form_params' => $data ]
         );
         $statusCode = $response->getStatusCode();
-        if ($statusCode != 200) {
+        if ($statusCode !== 200) {
             throw new \Exception("Verification check returned {$statusCode}, expected 200");
         }
 
         $body = $response->getBody();
-        if ($body) {
-            $decoded = json_decode($body, true);
-            if (json_last_error() == JSON_ERROR_NONE) {
-                // return a TokenResponse model for the caller to decide on the action
-                return new TokenResponse($decoded, $score, $action);
-            }
+        $decoded = json_decode($body, true);
+        if (json_last_error() === JSON_ERROR_NONE) {
+            // return a TokenResponse model for the caller to decide on the action
+            return new TokenResponse($decoded, $score, $action);
         }
 
         // failed in the decode or response collection
@@ -74,39 +92,24 @@ class Verifier
     }
 
     /**
-     * Get the remote addr from the request in a method not dissimilar to Zend/Laminas
+     * Get the remote client IP.
      */
     protected function getRemoteAddr(): string
     {
-        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            // forwarded IP address
-            $x_forwarded_for = trim(strip_tags((string) $_SERVER['HTTP_X_FORWARDED_FOR']));
-            $trusted = $this->config()->get('trusted_proxies');
-            $ips = explode(",", $x_forwarded_for);
-            if ($ips === []) {
-                // none found
-                return "";
-            } elseif (count($ips) == 1) {
-                // use first
-                $remote_addr = $ips[0];
-            } else {
-                $ips = array_map("trim", $ips);
-                if (!empty($trusted) && is_array($trusted)) {
-                    $ips = array_diff($ips, $trusted);
-                    // once trusted proxies are removed, use the last value
-                    $remote_addr = array_pop($ips);
-                } else {
-                    // no trusted proxies set, use the first entry (client,proxy1,proxy2,etc)
-                    $remote_addr = array_shift($ips);
-                }
-            }
-        } elseif (!empty($_SERVER['REMOTE_ADDR'])) {
-            // use REMOTE_ADDR
-            $remote_addr = trim(strip_tags((string) $_SERVER['REMOTE_ADDR']));
-        } else {
-            $remote_addr = "";
+        $request = Controller::curr()->getRequest();
+        $ip = $request->getIp();
+        if (!is_string($ip)) {
+            return '';
+        } elseif (str_contains($ip, ',')) {
+            // return the first IP found
+            $ips = explode(',', $ip);
+            $ip = $ips[0];
         }
 
-        return $remote_addr;
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return '';
+        } else {
+            return $ip;
+        }
     }
 }

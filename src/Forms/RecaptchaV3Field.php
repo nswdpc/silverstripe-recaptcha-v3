@@ -4,7 +4,8 @@ namespace NSWDPC\SpamProtection;
 
 use SilverStripe\Forms\HiddenField;
 use SilverStripe\View\Requirements;
-use SilverStripe\ORM\ValidationResult;
+use SilverStripe\Core\Environment;
+use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Control\Controller;
 
@@ -96,15 +97,6 @@ class RecaptchaV3Field extends HiddenField
      */
     protected $minRefreshTime = 30000;
 
-
-    /**
-     * @inheritdoc
-     */
-    public function __construct($name, $title = null, $value = null)
-    {
-        parent::__construct($name, $title, $value);
-    }
-
     /**
      * @inheritdoc
      * Return rule attribute for visual validation
@@ -164,9 +156,14 @@ class RecaptchaV3Field extends HiddenField
     /**
      * Get the configured site key
      */
-    public function getSiteKey(): ?string
+    public function getSiteKey(): string
     {
-        return $this->config()->get('site_key');
+        $site_key = Environment::getEnv('NSWDPC_RECAPTCHA_SITE_KEY');
+        if (!$site_key) {
+            $site_key = $this->config()->get('site_key');
+        }
+
+        return is_string($site_key) ? trim($site_key) : '';
     }
 
     /**
@@ -338,7 +335,7 @@ class RecaptchaV3Field extends HiddenField
      */
     protected function addRequirements(): void
     {
-        $site_key = $this->config()->get('site_key');
+        $site_key = $this->getSiteKey();
         Requirements::javascript($this->config()->get('script_render'). "?render={$site_key}");
         // the handler script
         Requirements::javascript('nswdpc/silverstripe-recaptcha-v3:client/static/js/handler.js');
@@ -354,7 +351,7 @@ class RecaptchaV3Field extends HiddenField
      */
     protected function actionScript(): string
     {
-        $siteKey = $this->config()->get('site_key');
+        $siteKey = $this->getSiteKey();
         $configuration = [
             'action' => $this->getRecaptchaAction()
         ];
@@ -483,15 +480,17 @@ class RecaptchaV3Field extends HiddenField
      * @inheritdoc
      */
     #[\Override]
-    public function validate($validator)
+    public function validate(): ValidationResult
     {
         try {
+
+            $validator = parent::validate();
 
             // clear previous attempts
             $this->clearSessionResponse();
             $message = '';
             // the token set by the script in executionScript()
-            $token = $this->Value();
+            $token = $this->getValue();
             // no token submitted with form
             if (!$token) {
                 throw new \Exception("No token for this field ({$this->getName()})");
@@ -511,7 +510,7 @@ class RecaptchaV3Field extends HiddenField
                     // all good
                     $this->setSubmittedValue("");
                     TokenResponse::logStat("isValid", true);
-                    return true;
+                    return $validator;
                 } elseif ($response->isTimeout()) {
                     // on timeout always prompt for revalidation, in order to get a valid result to inspect
                     throw new RecaptchaVerificationException(self::getMessageTimeout());
@@ -520,13 +519,14 @@ class RecaptchaV3Field extends HiddenField
                     switch ($rule->ActionToTake) {
                         case RecaptchaV3Rule::TAKE_ACTION_ALLOW:
                             TokenResponse::logStat("rule", ["fail" => true, "rule" => $rule->ID, "takeaction" => RecaptchaV3Rule::TAKE_ACTION_ALLOW]);
-                            return true;
+                            return $validator;
                         case RecaptchaV3Rule::TAKE_ACTION_CAUTION:
                             // Allow an extension to throw a RecaptchaVerificationException or continue
                             $this->extend('recaptchaFailWithCaution', $rule, $response);
                             TokenResponse::logStat("rule", ["fail" => true, "rule" => $rule->ID, "takeaction" => RecaptchaV3Rule::TAKE_ACTION_CAUTION]);
-                            return true;
+                            return $validator;
                         default:
+                            TokenResponse::logStat("rule", ["fail" => true, "rule" => $rule->ID, "takeaction" => RecaptchaV3Rule::TAKE_ACTION_BLOCK]);
                             throw new RecaptchaVerificationException(self::getMessagePossibleSpam());
                     }
                 } else {
@@ -552,10 +552,9 @@ class RecaptchaV3Field extends HiddenField
         }
 
         // create a form-wide validation error
-        $validationResult = $validator->getResult();
-        $validationResult->addError($message, ValidationResult::TYPE_ERROR, self::VALIDATION_ERROR_CODE);
+        $validator->addError($message, ValidationResult::TYPE_ERROR, self::VALIDATION_ERROR_CODE);
         $this->setSubmittedValue("");
         // fail validation
-        return false;
+        return $validator;
     }
 }

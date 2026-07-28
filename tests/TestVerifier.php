@@ -75,4 +75,9 @@ class TestVerifier extends Verifier
         $decoded = $this->getTestResponse($action);
         return new TokenResponse($decoded, $score, $action);
     }
+
+    public function getTestRemoteAddr(): string
+    {
+        return parent::getRemoteAddr();
+    }
 }
