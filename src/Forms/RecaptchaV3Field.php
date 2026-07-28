@@ -159,7 +159,7 @@ class RecaptchaV3Field extends HiddenField
     public function getSiteKey(): string
     {
         $site_key = Environment::getEnv('NSWDPC_RECAPTCHA_SITE_KEY');
-        if(!$site_key) {
+        if (!$site_key) {
             $site_key = $this->config()->get('site_key');
         }
 

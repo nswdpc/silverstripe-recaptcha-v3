@@ -31,7 +31,7 @@ class Verifier
     public function getSecretKey(): string
     {
         $secret_key = Environment::getEnv('NSWDPC_RECAPTCHA_SECRET_KEY');
-        if(!$secret_key) {
+        if (!$secret_key) {
             $secret_key = $this->config()->get('secret_key');
         }
 
@@ -52,7 +52,7 @@ class Verifier
     {
 
         $secret_key = $this->getSecretKey();
-        if($secret_key === '') {
+        if ($secret_key === '') {
             throw new \Exception("Configuration failure");
         }
 
