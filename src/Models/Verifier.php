@@ -80,9 +80,9 @@ class Verifier
     {
         $request = Controller::curr()->getRequest();
         $ip = $request->getIp();
-        if(!is_string($ip)) {
+        if (!is_string($ip)) {
             return '';
-        } else if (str_contains($ip, ',')) {
+        } elseif (str_contains($ip, ',')) {
             // return the first IP found
             $ips = explode(',', $ip);
             $ip = $ips[0];
