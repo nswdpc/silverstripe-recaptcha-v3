@@ -520,6 +520,7 @@ class RecaptchaV3Field extends HiddenField
                             TokenResponse::logStat("rule", ["fail" => true, "rule" => $rule->ID, "takeaction" => RecaptchaV3Rule::TAKE_ACTION_CAUTION]);
                             return $validator;
                         default:
+                            TokenResponse::logStat("rule", ["fail" => true, "rule" => $rule->ID, "takeaction" => RecaptchaV3Rule::TAKE_ACTION_BLOCK]);
                             throw new RecaptchaVerificationException(self::getMessagePossibleSpam());
                     }
                 } else {
