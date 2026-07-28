@@ -122,4 +122,13 @@ class RecaptchaV3FieldTest extends SapphireTest
         $field = RecaptchaV3Field::create('TestVerifier', 'Test verifier');
         $this->assertEquals(Verifier::class, $field->getVerifier()::class);
     }
+
+    public function testRemoteAddr(): void
+    {
+        $request = \SilverStripe\Control\Controller::curr()->getRequest();
+        $request->setIp('127.0.0.127');
+        $testVerifier = TestVerifier::create();
+        $ip = $testVerifier->getTestRemoteAddr();
+        $this->assertEquals('127.0.0.127', $ip);
+    }
 }

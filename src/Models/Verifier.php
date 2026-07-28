@@ -2,8 +2,10 @@
 
 namespace NSWDPC\SpamProtection;
 
+use SilverStripe\Control\Controller;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Injector\Injectable;
+use SilverStripe\Core\Injector\Injector;
 use GuzzleHttp\Client;
 
 /**
@@ -72,39 +74,24 @@ class Verifier
     }
 
     /**
-     * Get the remote addr from the request in a method not dissimilar to Zend/Laminas
+     * Get the remote client IP.
      */
     protected function getRemoteAddr(): string
     {
-        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            // forwarded IP address
-            $x_forwarded_for = trim(strip_tags((string) $_SERVER['HTTP_X_FORWARDED_FOR']));
-            $trusted = $this->config()->get('trusted_proxies');
-            $ips = explode(",", $x_forwarded_for);
-            if ($ips === []) {
-                // none found
-                return "";
-            } elseif (count($ips) === 1) {
-                // use first
-                $remote_addr = $ips[0];
-            } else {
-                $ips = array_map(trim(...), $ips);
-                if (!empty($trusted) && is_array($trusted)) {
-                    $ips = array_diff($ips, $trusted);
-                    // once trusted proxies are removed, use the last value
-                    $remote_addr = array_pop($ips);
-                } else {
-                    // no trusted proxies set, use the first entry (client,proxy1,proxy2,etc)
-                    $remote_addr = array_shift($ips);
-                }
-            }
-        } elseif (!empty($_SERVER['REMOTE_ADDR'])) {
-            // use REMOTE_ADDR
-            $remote_addr = trim(strip_tags((string) $_SERVER['REMOTE_ADDR']));
-        } else {
-            $remote_addr = "";
+        $request = Controller::curr()->getRequest();
+        $ip = $request->getIp();
+        if(!is_string($ip)) {
+            return '';
+        } else if (str_contains($ip, ',')) {
+            // return the first IP found
+            $ips = explode(',', $ip);
+            $ip = $ips[0];
         }
 
-        return $remote_addr;
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return '';
+        } else {
+            return $ip;
+        }
     }
 }
