@@ -4,6 +4,7 @@ namespace NSWDPC\SpamProtection;
 
 use SilverStripe\Forms\HiddenField;
 use SilverStripe\View\Requirements;
+use SilverStripe\Core\Environment;
 use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Control\Controller;
@@ -155,9 +156,13 @@ class RecaptchaV3Field extends HiddenField
     /**
      * Get the configured site key
      */
-    public function getSiteKey(): ?string
+    public function getSiteKey(): string
     {
-        return $this->config()->get('site_key');
+        $site_key = Environment::getEnv('NSWDPC_RECAPTCHA_SITE_KEY');
+        if(!$site_key) {
+            $site_key = $this->config()->get('site_key');
+        }
+        return is_string($site_key) ? trim($site_key) : '';
     }
 
     /**
@@ -329,7 +334,7 @@ class RecaptchaV3Field extends HiddenField
      */
     protected function addRequirements(): void
     {
-        $site_key = $this->config()->get('site_key');
+        $site_key = $this->getSiteKey();
         Requirements::javascript($this->config()->get('script_render'). "?render={$site_key}");
         // the handler script
         Requirements::javascript('nswdpc/silverstripe-recaptcha-v3:client/static/js/handler.js');
@@ -345,7 +350,7 @@ class RecaptchaV3Field extends HiddenField
      */
     protected function actionScript(): string
     {
-        $siteKey = $this->config()->get('site_key');
+        $siteKey = $this->getSiteKey();
         $configuration = [
             'action' => $this->getRecaptchaAction()
         ];

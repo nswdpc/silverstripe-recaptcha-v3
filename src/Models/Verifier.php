@@ -3,6 +3,7 @@
 namespace NSWDPC\SpamProtection;
 
 use SilverStripe\Control\Controller;
+use SilverStripe\Core\Environment;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Injector\Injectable;
 use GuzzleHttp\Client;
@@ -25,6 +26,22 @@ class Verifier
     private static array $trusted_proxies = [];
 
     /**
+     * Retrieve key from configuration
+     */
+    public function getSecretKey(): string
+    {
+        $secret_key = Environment::getEnv('NSWDPC_RECAPTCHA_SECRET_KEY');
+        if(!$secret_key) {
+            $secret_key = $this->config()->get('secret_key');
+        }
+        if (!$secret_key || !is_string($secret_key)) {
+            return '';
+        } else {
+            return trim($secret_key);
+        }
+    }
+
+    /**
      * Check a token returned from a RecaptchaV3
      * Each token is valid for 2 minutes
      * @param string $action used to verify the action
@@ -32,8 +49,9 @@ class Verifier
      */
     public function check(string $token, ?float $score = null, string $action = ""): ?TokenResponse
     {
-        $secret_key = $this->config()->get('secret_key');
-        if (!$secret_key) {
+
+        $secret_key = $this->getSecretKey();
+        if($secret_key === '') {
             throw new \Exception("Configuration failure");
         }
 

@@ -72,7 +72,14 @@ To use the module, create a reCAPTCHA V3 site at the [reCAPTCHA Admin website](h
 
 It's a good idea to have site settings split between your environments to isolate the keys. In the reCAPTCHA site settings, add the domain(s) for the environment you are setting up along with any other desired options and Google users you share the project with.
 
-Copy the site/secret key provided to your project configuration, e.g a `spamprotection.yml` file in your project `_config` directory.
+Add the site key and secret key to environment:
+
+```dotenv
+NSWDPC_RECAPTCHA_SECRET_KEY="abcd1234"
+NSWDPC_RECAPTCHA_SITE_KEY="xyz4321"
+```
+
+Project configuration example:
 
 ```yaml
 ---
@@ -88,14 +95,8 @@ SilverStripe\SpamProtection\Extension\FormSpamProtectionExtension:
 NSWDPC\SpamProtection\TokenResponse:
   # Set your desired score -> 1 = good, 0 = spam
   score: 0.4
-# Verifier is a model to handle token verification
-NSWDPC\SpamProtection\Verifier:
-  # Your secret key provided in the reCAPTCHA admin site settings area
-  secret_key: 'abc123....'
 # The field handles setup of the API and token retrieval
 NSWDPC\SpamProtection\RecaptchaV3Field:
-  ## Your site key provided in the reCAPTCHA admin site settings area
-  site_key: 'zyx321.....'
   # Global action prefix for the field
   execute_action: 'submit'
 NSWDPC\SpamProtection\RecaptchaV3SpamProtector:
