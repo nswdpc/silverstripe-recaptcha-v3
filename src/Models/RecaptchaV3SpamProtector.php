@@ -60,7 +60,6 @@ class RecaptchaV3SpamProtector implements SpamProtector, TemplateGlobalProvider
 
     /**
      * Used as fallback value for default, it specified value is not valid
-     * @deprecated use
      * @var int
     */
     public const DEFAULT_THRESHOLD = 50;
