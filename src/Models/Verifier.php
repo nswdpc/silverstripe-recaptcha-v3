@@ -56,13 +56,13 @@ class Verifier
             [ 'form_params' => $data ]
         );
         $statusCode = $response->getStatusCode();
-        if ($statusCode != 200) {
+        if ($statusCode !== 200) {
             throw new \Exception("Verification check returned {$statusCode}, expected 200");
         }
 
         $body = $response->getBody();
         $decoded = json_decode($body, true);
-        if (json_last_error() == JSON_ERROR_NONE) {
+        if (json_last_error() === JSON_ERROR_NONE) {
             // return a TokenResponse model for the caller to decide on the action
             return new TokenResponse($decoded, $score, $action);
         }
@@ -84,11 +84,11 @@ class Verifier
             if ($ips === []) {
                 // none found
                 return "";
-            } elseif (count($ips) == 1) {
+            } elseif (count($ips) === 1) {
                 // use first
                 $remote_addr = $ips[0];
             } else {
-                $ips = array_map("trim", $ips);
+                $ips = array_map(trim(...), $ips);
                 if (!empty($trusted) && is_array($trusted)) {
                     $ips = array_diff($ips, $trusted);
                     // once trusted proxies are removed, use the last value

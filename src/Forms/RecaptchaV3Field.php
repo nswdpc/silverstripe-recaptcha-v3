@@ -96,15 +96,6 @@ class RecaptchaV3Field extends HiddenField
      */
     protected $minRefreshTime = 30000;
 
-
-    /**
-     * @inheritdoc
-     */
-    public function __construct($name, $title = null, $value = null)
-    {
-        parent::__construct($name, $title, $value);
-    }
-
     /**
      * @inheritdoc
      * Return rule attribute for visual validation
